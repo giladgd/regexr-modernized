@@ -101,13 +101,16 @@ export class EditorHistory {
         const restoring = this.restoring;
         this.restoring = true;
         const before = this.app.state;
-        this.active = entry;
-        if (Object.keys(differences(before, state)).length) {
-            this.app.state = state;
-            this.app._change();
+        try {
+            if (Object.keys(differences(before, state)).length) {
+                this.app.state = state;
+                this.app._change();
+            }
+            this.active = entry;
+            this.baseline = this.app.state;
+        } finally {
+            this.restoring = restoring;
         }
-        this.baseline = this.app.state;
-        this.restoring = restoring;
         document.title = entry?.name || lang.pageTitle;
         void this.app.sidebar.history.refresh();
     }

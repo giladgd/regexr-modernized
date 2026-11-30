@@ -1,6 +1,10 @@
 import CodeMirror from "codemirror";
 import "codemirror/addon/mode/simple";
 import "codemirror/addon/runmode/runmode";
+import {notation, type EngineId} from "./engines/catalog";
+import {ExpressionLexer} from "./ExpressionLexer";
+import {profiles} from "./profiles/profiles";
+import {Utils} from "./utils/Utils";
 
 export const regexMode = "typescript-regexp";
 
@@ -48,7 +52,28 @@ export function regexSpan(text: string, style?: string | null) {
     return span;
 }
 
-export function highlightRegex(code: HTMLElement, expression: string) {
-    code.replaceChildren();
-    CodeMirror.runMode(expression, regexMode, (text, style) => code.append(regexSpan(text, style)));
+export function highlightRegex(code: HTMLElement, expression: string, engine: EngineId = "js") {
+    const {source, flags} = Utils.decomposeRegEx(expression);
+    const [prefix, suffix] = notation(engine, flags);
+    const decoration = (value: string) => {
+        const span = regexSpan(value);
+        span.className = "exp-decorator";
+        return span;
+    };
+    code.replaceChildren(decoration(prefix));
+    if (engine === "js") {
+        CodeMirror.runMode(source, regexMode, (text, style) => code.append(regexSpan(text, style)));
+    } else {
+        const lexer = new ExpressionLexer();
+        lexer.profile = profiles[engine];
+        const display = prefix + source + suffix;
+        let token = lexer.parse(display, prefix.length, display.length - suffix.length, flags)?.next;
+        while (token && token.type !== "close") {
+            const span = regexSpan(display.slice(token.i, token.i + token.l));
+            span.className = "exp-" + (token.clss || token.type);
+            code.append(span);
+            token = token.next;
+        }
+    }
+    code.append(decoration(suffix));
 }

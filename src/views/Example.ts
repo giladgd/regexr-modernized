@@ -20,11 +20,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import {lang} from "../lang/language";
 import {DOMUtils as $} from "../utils/DOMUtils";
 import {Utils} from "../utils/Utils";
+import {BrowserSolver} from "../helpers/BrowserSolver";
 import {highlightRegex} from "../regexMode";
 
 import {app} from "../app";
 
 export class Example {
+    public static solver = new BrowserSolver();
     public el: HTMLElement;
     public title: string;
     public _example?: string[];
@@ -41,39 +43,39 @@ export class Example {
         }
         this._example = ex;
 
-        let str = "", txt = "", exp = "", regex;
-        if (ex) {
-            exp = ex[0];
-            txt = ex[1];
-            regex = Utils.getRegExp(exp);
-            if (this.title) {
-                str += "<h1>" + this.title + "</h1><hr>";
-            }
-            str += "<code class='expression'><button class='icon-button load'><svg class='icon' aria-hidden='true'><use href='#arrow-insert'></use></svg></button><span></span></code>";
-            if (txt && regex) {
-                const over = Math.max(0, txt.length - 160);
-                let s = txt;
-                if (over) {
-                    s = Utils.htmlSafe(s.substr(0, 159));
-                }
-                if (regex) {
-                    s = s.replace(regex, "<em>$&</em>");
-                }
-                // TODO: this won't match on html elements:
-                str += "<hr><code class='text'><button class='icon-button load'><svg class='icon' aria-hidden='true'><use href='#arrow-insert'></use></svg></button>" + s + (over ? "<i>\u2026</i>" : "") + "</code>";
-            }
+        const [exp, txt] = ex;
+        let str = this.title ? "<h1>" + this.title + "</h1><hr>" : "";
+        const load = "<button class='icon-button load'><svg class='icon' aria-hidden='true'><use href='#arrow-insert'></use></svg></button>";
+        str += "<code class='expression'>" + load + "<span></span></code>";
+        if (txt) {
+            str += "<hr><code class='text'>" + load + "<span></span></code>";
         }
         this.el.innerHTML = str;
         this.el.querySelector("code.expression .load")?.setAttribute("aria-label", lang.loadExpression);
         this.el.querySelector("code.text .load")?.setAttribute("aria-label", lang.loadText);
         if (exp) {
-            highlightRegex($.query("code.expression > span", this.el), exp);
+            highlightRegex($.query("code.expression > span", this.el), exp, app.flavor.value);
             $.query("code.expression > .load", this.el).addEventListener("click", () => {
-                // TODO: this will need to be updated when we support other delimiters:
-                app.expression.value = exp[0] === "/" ? exp : "/" + exp + "/g";
+                app.expression.value = exp;
             });
         }
         if (txt) {
+            const preview = $.query("code.text > span", this.el), text = txt.slice(0, 160);
+            preview.textContent = text;
+            const {source, flags} = Utils.decomposeRegEx(exp);
+            Example.solver.solve({engine: app.flavor.value, pattern: source, flags: app.flavor.validateOptions(flags),
+                mode: "text", text, tool: {id: "explain", input: null}}, ({matches}) => {
+                preview.replaceChildren();
+                let offset = 0;
+                for (const {i, l} of matches) {
+                    preview.append(text.slice(offset, i));
+                    const em = document.createElement("em");
+                    em.textContent = text.slice(i, i + l);
+                    preview.append(em);
+                    offset = i + l;
+                }
+                preview.append(text.slice(offset) + (txt.length > text.length ? "…" : ""));
+            });
             $.query("code.text > .load", this.el).addEventListener("click", () => app.text.value = txt);
         }
     }

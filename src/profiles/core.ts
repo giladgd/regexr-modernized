@@ -28,7 +28,7 @@ const core = {
     id: "core",
 
     flags: {
-        "g": "global", // note that this is not a real flag in some flavors, but a different method call
+        "g": "global",
         "i": "caseinsensitive",
         "m": "multiline",
         "s": "dotall",

@@ -10,7 +10,7 @@ The [original RegExr](https://github.com/gskinner/regexr) was created by [Grant 
 # Features
 
 * Results update in real-time as you type.
-* Supports JavaScript RegEx.
+* Runs 15 regex flavors locally, including ECMAScript, PCRE2, Python, Go (RE2), Rust, Java, .NET, Ruby, Perl, POSIX BRE and ERE, C++ ECMAScript, ICU, Swift, and Lua patterns.
 * Roll over a match or expression for details.
 * Edits automatically save your expression, text, tests, and Replace and List inputs to History in this browser. Pin, rename, or share an entry from the sidebar. Use New to start a separate entry, and Back or Forward to revisit one.
 * Use Tools to explore your results.
@@ -38,3 +38,5 @@ This version of RegExr is licensed under [GPL v3](LICENSE). It comes without war
 Use Node.js 24+ and install dependencies with `npm ci`.
 Run `npm start` to start the dev server.
 Run `npm run build` to generate the GitHub Pages site in `dist/`.
+
+ECMAScript works immediately. Run `npm run engines:buildAll:docker` to enable all 15 flavors using Docker, or `npm run engines:buildAll` with the toolchains installed locally. Individual build commands and prerequisites are in the [engine build guide](engines/README.md).

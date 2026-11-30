@@ -13,7 +13,32 @@ env:
     HUSKY: "0"
 
 jobs:
+    engines:
+        name: Build engine (${{ matrix.runtime }})
+        runs-on: ubuntu-24.04
+        strategy:
+            fail-fast: false
+            matrix:
+                runtime: [pcre2, python, re2, rust, dotnet, java, ruby, perl, swift, libc]
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .nvmrc
+                  package-manager-cache: false
+            - run: npm run engines:buildAll:docker -- ${{ matrix.runtime }}
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: engine-${{ matrix.runtime }}
+                  path: public/assets/engines/build
+                  if-no-files-found: error
+                  overwrite: true
+                  retention-days: 7
+
     build:
+        needs: engines
         runs-on: ubuntu-latest
         outputs:
             version: ${{ steps.preview.outputs.version }}
@@ -28,6 +53,7 @@ jobs:
                   node-version-file: .nvmrc
                   cache: npm
             - run: npm ci
+            - run: node --test tests/engine-builds.ts
             - run: npm run lint -- --max-warnings 0
             - name: Check conventional commits
               env:
@@ -40,7 +66,14 @@ jobs:
                       from=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
                   fi
                   npm run commitlint -- --from "$from" --to "$HEAD_SHA"
-            - run: npm test
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: engine-*
+                  path: public/assets/engines/build
+                  merge-multiple: true
+            - run: npm run build
+            - run: npx playwright install --with-deps chromium firefox webkit
+            - run: npx playwright test
             - name: Resolve the next version
               id: preview
               if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'

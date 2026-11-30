@@ -243,6 +243,45 @@ svg.icon {
     }
 }
 
+.tooltip > .content:has(.dropdown-scroll), .language-submenu {
+    position: relative;
+    background: transparent;
+    backdrop-filter: none;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background: var(--tooltip-bg);
+        backdrop-filter: blur(8px);
+    }
+}
+
+.dropdown-scroll {
+    display: grid;
+    max-height: inherit;
+    border-radius: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    > * { grid-area: 1 / 1; }
+
+    .scroll-down {
+        position: sticky;
+        z-index: 1;
+        inset-block-end: 0.5rem;
+        place-self: end center;
+        margin-block-end: 0.5rem;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--tooltip-bg) 88%, var(--doc-darkest));
+        backdrop-filter: blur(8px);
+        box-shadow: 0 2px 8px var(--dark-shadow);
+        &[hidden] { display: none; }
+    }
+}
+
 .tooltip:has(.action-menu) { transition: none; }
 .tooltip > .content:has(> .action-menu) { padding: calc(var(--pad) / 2); }
 .action-menu {

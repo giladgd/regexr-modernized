@@ -24,20 +24,41 @@
   "scripts": {
     "lint": "eslint .",
     "format": "eslint . --fix",
-    "test": "tsc --noEmit",
+    "test": "tsc --noEmit && node --test tests/engine-builds.ts",
     "start": "vite",
     "build": "tsc --noEmit && vite build",
+    "engines:build": "node engines/build.ts",
+    "engines:buildAll": "npm run engines:build -- all",
+    "engines:buildAll:docker": "node engines/docker.ts",
+    "engines:build:js": "node engines/build.ts js",
+    "engines:build:pcre2": "node engines/build.ts pcre2",
+    "engines:build:python": "node engines/build.ts python",
+    "engines:build:re2": "node engines/build.ts re2",
+    "engines:build:rust": "node engines/build.ts rust",
+    "engines:build:dotnet": "node engines/build.ts dotnet",
+    "engines:build:java": "node engines/build.ts java",
+    "engines:build:ruby": "node engines/build.ts ruby",
+    "engines:build:perl": "node engines/build.ts perl",
+    "engines:build:swift": "node engines/build.ts swift",
+    "engines:build:icu": "node engines/build.ts icu",
+    "engines:build:libc": "node engines/build.ts libc",
+    "engines:build:ere": "node engines/build.ts ere",
+    "engines:build:bre": "node engines/build.ts bre",
+    "engines:build:cpp": "node engines/build.ts cpp",
+    "engines:build:lua": "node engines/build.ts lua",
     "start:build": "serve dist -l 43638",
     "prepare": "husky",
     "commitlint": "commitlint",
     "release:version": "vite-node scripts/release.ts",
-    "release": "vite-node scripts/release.ts --publish"
+    "release": "vite-node scripts/release.ts --publish",
+    "test:engines": "npm run build && playwright test"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@csstools/postcss-mixins": "^1.2.0",
     "@eslint/compat": "^2.1.1",
+    "@playwright/test": "1.65.1",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/github": "^12.0.11",
     "@semantic-release/release-notes-generator": "^14.1.1",
@@ -60,8 +81,14 @@
     "vite-node": "^6.0.0"
   },
   "dependencies": {
+    "@6over3/zeroperl-ts": "1.0.10",
+    "@bjorn3/browser_wasi_shim": "0.4.2",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/source-code-pro": "^5.3.1",
-    "codemirror": "5.28.0"
+    "@ruby/3.4-wasm-wasi": "2.10.1",
+    "@ruby/wasm-wasi": "2.10.1",
+    "brython": "3.15.0",
+    "codemirror": "5.28.0",
+    "pcre2-wasm": "10.49.3"
   }
 }

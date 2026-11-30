@@ -4,6 +4,17 @@
     > header {
         padding-inline-start: calc(var(--pad) + 4px);
 
+        .engine {
+            margin-inline-end: calc(var(--pad) / 2);
+
+            .engine-label {
+                max-width: min(9rem, 25vw);
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+        }
+
         .flags > .label { margin-left: 0; }
     }
 
@@ -33,12 +44,67 @@
 /* tooltips: */
 #tooltip-flags {
     .help { align-self: center; margin-block: -0.5rem; margin-inline: 0.25rem 0; }
+    &:has(.list:empty) :is(.help, .match-scope hr) { display: none; }
+    .show-all-matches {
+        width: 100%;
+        padding: 0;
+        text-align: start;
+        color: var(--doc-dark);
+        .check.icon { margin-inline-end: 0.25em; color: var(--theme-color); }
+        &[aria-pressed="false"] .check.icon { color: inherit; opacity: 0.2; }
+        @apply --hover {
+            color: var(--flag-hover-color);
+            .check.icon { color: inherit; }
+        }
+    }
+}
+
+#tooltip-flags, #tooltip-engines {
     li:not(.selected) .check.icon { color: inherit; opacity: 0.2; }
     li {
         @apply --hover {
             color: var(--flag-hover-color);
             em, .check.icon { color: inherit; }
         }
+    }
+}
+
+.tooltip > .content:has(> #tooltip-engines) {
+    padding: 0;
+    width: min(calc(19rem + 2 * var(--pad)), calc(100vw - 2rem));
+    max-width: none;
+}
+
+#tooltip-engines {
+    display: flex;
+    flex-direction: column;
+    max-height: min(calc(32rem + 2 * var(--pad)), calc(var(--available-height) - 18px));
+    border-radius: inherit;
+
+    header, .list { padding: var(--pad); }
+    hr { flex-shrink: 0; margin: 0; }
+    .dropdown-scroll {
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+    }
+    li {
+        display: flex;
+        align-items: baseline;
+        gap: 0.25em;
+        padding-block: 0.375em;
+        border-radius: var(--control-radius);
+    }
+    .check.icon { flex: none; align-self: flex-start; }
+    .engine-languages {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.25em 0.75em;
+
+        &:not(.single) { margin-top: 0.25em; font-size: 0.8125rem; }
+        &:not(.single), &.single svg { opacity: 0.8; }
+        span { display: inline-flex; align-items: center; gap: 0.3em; }
+        svg { height: 1.125em; width: 1.125em; border-radius: 0.15em; }
     }
 }
 
@@ -88,7 +154,7 @@
     color: var(--char-color);
 }
 
-.expression .exp-decorator {
+.exp-decorator, .expression .exp-decorator {
     color: rgb(from var(--test-input) r g b / 48%);
 }
 

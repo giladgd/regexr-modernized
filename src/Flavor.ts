@@ -21,6 +21,7 @@ import {EventDispatcher} from "./events/EventDispatcher";
 import {BrowserSolver} from "./helpers/BrowserSolver";
 
 import {profiles, type Profile} from "./profiles/profiles";
+import type {EngineId} from "./engines/catalog";
 
 export class Flavor extends EventDispatcher {
     public _profile: Profile;
@@ -35,7 +36,15 @@ export class Flavor extends EventDispatcher {
     }
 
     public get value() {
-        return this._profile.id;
+        return this._profile.id as EngineId;
+    }
+
+    public set value(engine: EngineId) {
+        if (engine !== this.value) {
+            this._profile = profiles[engine];
+            this._supportMap = this._buildSupportMap(this._profile);
+            this.dispatchEvent("change");
+        }
     }
 
     public get profile() {
@@ -54,13 +63,8 @@ export class Flavor extends EventDispatcher {
         return this._profile.docs[id];
     }
 
-    public validateFlags(list: string[]) {
-        const flags = this._profile.flags, dupes: Record<string, boolean> = {};
-        return list.filter((id) => (!!flags[id] && !dupes[id] && (dupes[id] = true)));
-    }
-
-    public validateFlagsStr(str: string) {
-        return this.validateFlags(str.split("")).join("");
+    public validateOptions(options: string) {
+        return [...new Set(options)].filter((option) => option === "g" || this.isFlagSupported(option)).join("");
     }
 
     public isFlagSupported(id: string) {

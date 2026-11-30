@@ -24,3 +24,12 @@ node_modules/
 dist/
 test-results/
 playwright-report/
+
+/engines/rust/target/
+
+/engines/java/target/
+
+/engines/dotnet/bin/
+/engines/dotnet/obj/
+
+/public/assets/engines/build/

@@ -41,6 +41,14 @@ o.kids = [
         kids: [
 
             {
+                id: "luaBalanced",
+                label: "%bxy", desc: lang.luaBalanced, token: "%b()", example: ["%b()", "one (two (three)) four"]
+            },
+            {
+                id: "luaFrontier",
+                label: "%f[set]", desc: lang.luaFrontier, token: "%f[%a]", example: ["%f[%a]%a+", "one 23 two"]
+            },
+            {
                 id: "set",
                 label: lang.refSetLabel,
                 desc: lang.refSetDesc,
@@ -631,6 +639,7 @@ o.kids = [
         label: lang.refFlagsLabel,
         tooltip: lang.refFlagsTooltip,
         desc: lang.refFlagsDesc,
+        ext: lang.refFlagsExt,
         target: "flags",
         kids: [
             {

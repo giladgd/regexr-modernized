@@ -16,6 +16,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
+import {cheatTokens, sample} from "../engines/reference";
 import {lang} from "../lang/language";
 
 import {DOMUtils as $} from "../utils/DOMUtils";
@@ -89,17 +90,19 @@ export class Sidebar {
         this.goto(app.reference.idForToken(token));
     }
 
-    public show(item: MenuNode | undefined): void {
+    public show(item: MenuNode | undefined, reveal = true): void {
         if (!item) {
             return;
         }
         if (item.hide) {
-            return this.show(item.parent);
+            return this.show(item.parent, reveal);
         }
         if (item.id === "menu") {
             return;
         }
-        this.minimize(false);
+        if (reveal) {
+            this.minimize(false);
+        }
         if (item.id) {
             if (item.id === "home" || (item.parent && item.parent.id === "home") || this._isInReference(item)) {
                 app.prefs.write("side", item.id);
@@ -114,8 +117,8 @@ export class Sidebar {
                 return this._showContent(item);
             } else if (item.parent !== this.curItem) {
                 // trying to jump to a leaf child without previously showing parent.
-                this.show(item.parent);
-                return this.show(item);
+                this.show(item.parent, reveal);
+                return this.show(item, reveal);
             }
         }
 
@@ -275,21 +278,38 @@ export class Sidebar {
     }
 
     public _prepCheatsheet() {
-        let els = $.queryAll("#cheatsheet *[data-id]");
-        let f = (evt: MouseEvent) => this.goto((evt.currentTarget as HTMLElement).dataset.id!);
-        for (let i = 0, l = els.length; i < l; i++) {
-            els[i].addEventListener("click", f);
-        }
-        els = $.queryAll("#cheatsheet tr td:first-child");
-        f = (evt) => app.expression.insert((evt.currentTarget as HTMLElement).innerText);
-        for (let i = 0, l = els.length; i < l; i++) {
-            const el = els[i], tokens = el.innerText.split(" ");
-            $.empty(el);
-            for (let j = 0; j < tokens.length; j++) {
-                const span = $.create("a", null, tokens[j], el);
-                span.addEventListener("click", f);
+        const table = $.query<HTMLTableElement>("#cheatsheet table");
+        table.querySelectorAll<HTMLTableCellElement>("th[data-id]").forEach((cell) => {
+            cell.onclick = () => this.goto(cell.dataset.id!);
+        });
+        const rows = Array.from(table.rows).map((row) => ({row, tokens: row.cells[0].textContent.trim().split(/\s+/)}));
+        const refresh = () => {
+            let heading: HTMLTableRowElement | undefined;
+            for (const {row, tokens} of rows) {
+                const [cell, label] = row.cells;
+                if (!label) {
+                    heading = row;
+                    row.hidden = true;
+                    continue;
+                }
+                const ids = row.dataset.tokens?.split(" ") ?? cheatTokens[label.dataset.lang!] ?? [];
+                cell.replaceChildren();
+                tokens.forEach((token, index) => {
+                    if (!app.flavor.isTokenSupported(ids[index]) || (app.flavor.value === "lua" && ids[index] === "lazy" && index > 0)) {
+                        return;
+                    }
+                    const value = app.flavor.value === "lua" && ids[index] === "escchar" ? "%" + (token.endsWith("\\") ? "%" : token.slice(1)) : sample(app.flavor.value, token);
+                    const link = $.create("a", null, value, cell);
+                    link.onclick = () => app.expression.insert(value);
+                });
+                row.hidden = !cell.childElementCount;
+                if (!row.hidden && heading) {
+                    heading.hidden = false;
+                }
             }
-        }
+        };
+        refresh();
+        app.flavor.on("change", refresh);
     }
 
     public _onSearchChange() {
@@ -312,11 +332,20 @@ export class Sidebar {
     }
 
     public _onFlavorChange() {
+        Example.solver.reset();
         const item = this.selItem || this.curItem;
         if (!this._isInReference(item)) {
             return;
         }
+        const selected = this.selItem, search = this.searchFld.value;
         this.selItem = undefined;
-        this.show(item);
+        this.show(this.curItem, false);
+        if (search && this.curItem.id === "reference") {
+            this.searchFld.value = search;
+            this._searchReference(search);
+        }
+        if (selected) {
+            this.show(selected, false);
+        }
     }
 }

@@ -1,7 +1,8 @@
+import {defaultBuffers, type EngineId} from "../engines/catalog";
 import type {Mode, ToolId, TestCase, SavedPattern} from "../types";
 
 export type EditorState = {
-    expression: string, text: string, tests: TestCase[], mode: Mode, tool: ToolId,
+    engine?: EngineId, expression: string, text: string, tests: TestCase[], mode: Mode, tool: ToolId,
     replace: string, list: string
 };
 export type HistoryEntry = EditorState & {
@@ -9,7 +10,7 @@ export type HistoryEntry = EditorState & {
 };
 export type EntryChanges = Partial<Omit<HistoryEntry, "id" | "modifiedAt">>;
 
-export const toolDefaults = {replace: "<< $& >>", list: "$&\\n"};
+export const toolDefaults = defaultBuffers("js");
 
 export function migratePattern(old: SavedPattern): HistoryEntry {
     const {tool, ...fields} = old;
@@ -22,6 +23,9 @@ export function migratePattern(old: SavedPattern): HistoryEntry {
 
 export function differences(before: EditorState, after: EditorState): Partial<EditorState> {
     const changes: Partial<EditorState> = {};
+    if ((before.engine ?? "js") !== (after.engine ?? "js")) {
+        changes.engine = after.engine ?? "js";
+    }
     if (before.expression !== after.expression) {
         changes.expression = after.expression;
     }

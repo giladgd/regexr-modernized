@@ -39,7 +39,7 @@ export class ExpressionLexer {
         this.namedGroups = {};
     }
 
-    public parse(str: string) {
+    public parse(str: string, prefixLength = 1, closeIndex = str.lastIndexOf("/"), flags = str.slice(closeIndex + 1)) {
         if (!this._profile) {
             return null;
         }
@@ -62,13 +62,15 @@ export class ExpressionLexer {
         let prev: Token | null = null, prv: Token | null = null;
         const profile = this._profile, unquantifiable = profile.unquantifiable;
         const charTypes = profile.charTypes;
-        const closeIndex = str.lastIndexOf("/");
 
-        for (let i = closeIndex + 1; i < l; i++) {
-            this._modes[str[i]] = true;
+        for (const flag of flags) {
+            this._modes[flag] = true;
         }
 
-        while (i < l) {
+        const bre = profile.id === "bre", lua = profile.id === "lua";
+        let needsClose = true;
+        const body = str.slice(0, closeIndex);
+        while (i < l || (needsClose && i === closeIndex)) {
             c = str[i];
 
             token = {type: "", i: i, l: 1, prev: prev, prv: prv, modes: this._modes};
@@ -78,10 +80,58 @@ export class ExpressionLexer {
                 this.token = token;
             }
 
-            if (i === 0 || i >= closeIndex) {
-                this.parseFlag(str, token);
-            } else if (c === "(" && !charset) {
-                this.parseParen(str, token);
+            if (!prev || i >= closeIndex) {
+                if (profile.id === "js") {
+                    this.parseFlag(str, token);
+                } else {
+                    token.type = prev ? "close" : "open";
+                    token.l = prev ? l - i : prefixLength;
+                    if (prev) {
+                        token.related = [this.token!];
+                        this.token!.related = [token];
+                    }
+                }
+                if (token.type === "close") {
+                    needsClose = false;
+                }
+            } else if (lua && c === "%") {
+                const next = str[i + 1];
+                token.l = Math.min(2, closeIndex - i);
+                if (!charset && next === "b") {
+                    token.type = "luaBalanced";
+                    token.l = Math.min(4, closeIndex - i);
+                    token.clss = "charclass";
+                } else if (!charset && next === "f") {
+                    token.type = "luaFrontier";
+                    token.clss = "anchor";
+                } else if (!charset && /[1-9]/.test(next)) {
+                    token.type = "numref";
+                    token.name = next;
+                    token.group = true;
+                } else {
+                    token.type = profile.escCharTypes[next] || "escchar";
+                    token.clss = /[a-z]/i.test(next) ? "charclass" : "esc";
+                }
+            } else if (lua && !charset && c === "-") {
+                token.type = "lazy";
+                token.clss = "quant";
+                token.min = 0;
+                token.max = -1;
+            } else if (bre && !charset && str.startsWith("\\{", i) && /^\\\{\d+,?\d*\\\}/.test(str.slice(i))) {
+                const [whole, min, comma, max] = /^\\\{(\d+)(,?)(\d*)\\\}/.exec(str.slice(i))!;
+                token.type = token.clss = "quant";
+                token.l = whole.length;
+                token.min = Number(min);
+                token.max = comma ? max ? Number(max) : -1 : token.min;
+            } else if (!charset && (bre ? str.startsWith("\\(", i) : c === "(")) {
+                if (bre || lua) {
+                    token.clss = token.type = "group";
+                    token.close = null;
+                    token.capture = true;
+                    token.l = bre ? 2 : 1;
+                } else {
+                    this.parseParen(body, token);
+                }
                 if (token.close === null) {
                     token.depth = groups.length;
                     groups.push(token);
@@ -89,7 +139,8 @@ export class ExpressionLexer {
                 if (token.capture) {
                     this.addCaptureGroup(token, groups);
                 }
-            } else if (c === ")" && !charset) {
+            } else if (!charset && (bre ? str.startsWith("\\)", i) : c === ")")) {
+                token.l = bre ? 2 : 1;
                 token.type = "groupclose";
                 if (groups.length) {
                     o = token.open = groups.pop()!;
@@ -101,7 +152,7 @@ export class ExpressionLexer {
                     token.error = {id: "groupclose"};
                 }
             } else if (c === "[") {
-                charset = this.parseSquareBracket(str, token, charset);
+                charset = this.parseSquareBracket(body, token, charset);
             } else if (c === "]" && charset) {
                 token.type = "setclose";
                 token.open = charset;
@@ -110,16 +161,16 @@ export class ExpressionLexer {
             } else if (c === "+" && prv && prv.clss === "quant" && profile.tokens.possessive) {
                 token.type = "possessive";
                 token.related = [prv];
-            } else if ((c === "+" || c === "*") && !charset) {
+            } else if (((c === "+" && !bre) || c === "*") && !charset) {
                 token.type = charTypes[c];
                 token.clss = "quant";
                 token.min = (c === "+" ? 1 : 0);
                 token.max = -1;
-            } else if (c === "{" && !charset && str.substr(i).search(/^{\d+,?\d*}/) !== -1) {
-                this.parseQuant(str, token);
-            } else if (c === "\\") {
-                this.parseBackSlash(str, token, charset, closeIndex);
-            } else if (c === "?" && !charset) {
+            } else if (c === "{" && !lua && !bre && !charset && str.substr(i).search(/^{\d+,?\d*}/) !== -1) {
+                this.parseQuant(body, token);
+            } else if (c === "\\" && !lua) {
+                this.parseBackSlash(body, token, charset, closeIndex);
+            } else if (c === "?" && !bre && !charset) {
                 if (!prv || prv.clss !== "quant") {
                     token.type = charTypes[c];
                     token.clss = "quant";
@@ -173,7 +224,7 @@ export class ExpressionLexer {
 
             // range:
             if (prv && prv.type === "range" && prv.l === 1) {
-                this.validateRange(str, token);
+                this.validateRange(body, token);
             }
 
             // js warnings:
@@ -343,7 +394,7 @@ export class ExpressionLexer {
     public parseChar(str: string, token: Token, charset: Token | null = null) {
         const c = str[token.i];
         token.type = (!charset && this._profile.charTypes[c]) || "char";
-        if (!charset && c === "/") {
+        if (!charset && c === "/" && ["js", "pcre2"].includes(this._profile.id)) {
             token.error = {id: "fwdslash"};
         }
         if (token.type === "char") {

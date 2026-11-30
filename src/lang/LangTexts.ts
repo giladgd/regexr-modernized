@@ -1,18 +1,19 @@
 type PlainKey =
+    | "engine" | "luaBalanced" | "luaFrontier"
     | "modernizerName" | "originalAuthorName" | "unicodeDocsLabel"
     | "closeSidebar" | "copyLink" | "appOptions" | "sidebar" | "back" | "historyOptions" | "reference"
     | "searchReference" | "search" | "clearSearch" | "collapseTools" | "toolHelp" | "flagsReference"
     | "untitledTest" | "deleteTest" | "new" | "switchToDarkTheme" | "expression" | "flags"
     | "addTest" | "noMatch" | "retry" | "expressionFlags" | "failed" | "passed" | "matchAll" | "repository"
     | "testIntro" | "pageTitle" | "siteDescription" | "previewDescription"
-    | "switchToEnglish" | "language" | "showMoreLanguages" | "languageName" | "shareOpenFailed" | "historyOpenFailed" | "saveFailed"
+    | "switchToEnglish" | "language" | "showMoreLanguages" | "showMoreEngines" | "languageName" | "shareOpenFailed" | "historyOpenFailed" | "saveFailed"
     | "refreshFailed" | "updateFailed" | "deleteEntry" | "deleteFailed" | "confirmDeleteAll"
     | "confirmDeleteUnpinned" | "clearFailed" | "linkCopied" | "shareLink" | "imported" | "deleteAll"
     | "deleteNonPinned" | "pinned" | "emptyHistory" | "historyLoadFailed" | "unpin" | "pin" | "entryOptions"
     | "rename" | "delete" | "entryName" | "openSidebar" | "example" | "switchToLightTheme" | "replace"
     | "list" | "details" | "explain" | "expandTools" | "text" | "tests" | "matchFull" | "matchAny"
     | "matchNone" | "noTests" | "passedResult" | "noMatches" | "warning" | "error" | "testHint"
-    | "executionError" | "parseProblems" | "parseError" | "flagG" | "flagI" | "flagM" | "flagS" | "flagU"
+    | "executionError" | "parseProblems" | "parseError" | "showAllMatches" | "flagG" | "flagI" | "flagM" | "flagS" | "flagU"
     | "flagX" | "flagY" | "flagUngreedy" | "noResult" | "detailsHint" | "notAvailable" | "noGroups"
     | "emptyMatch" | "explainEmpty" | "explainHint" | "nestedGroups" | "loadText" | "loadExpression"
     | "unrecognized" | "caseInsensitive" | "caseSensitive" | "includingLineBreaks" | "exceptLineBreaks"
@@ -81,7 +82,7 @@ type PlainKey =
     | "refSubst0MatchDesc" | "refSubst0MatchExt" | "refSubstGroupLabel" | "refSubstGroupDesc"
     | "refSubstGroupExt" | "refSubstDollarBeforeLabel" | "refSubstDollarBeforeDesc"
     | "refSubstDollarAfterLabel" | "refSubstDollarAfterDesc" | "refSubstDollarEscLabel"
-    | "refSubstDollarEscDesc" | "refSubstEscLabel" | "refSubstEscDesc" | "refFlagsLabel" | "refFlagsDesc"
+    | "refSubstDollarEscDesc" | "refSubstEscLabel" | "refSubstEscDesc" | "refFlagsLabel" | "refFlagsDesc" | "refFlagsExt"
     | "refFlagsTooltip" | "refCaseinsensitiveLabel" | "refCaseinsensitiveDesc" | "refCaseinsensitiveExt"
     | "refGlobalLabel" | "refGlobalDesc" | "refGlobalTip" | "refMultilineDesc" | "refMultilineTip"
     | "refMultilineLabel" | "refUnicodeDesc" | "refUnicodeTip" | "refUnicodeLabel" | "refStickyDesc"
@@ -155,7 +156,7 @@ export type LangTexts = Record<PlainKey, string> & {
     refSubstGroupTip: WithParameter<"groupNumber">,
     refCharTip: WithParameter<"character"> & WithParameter<"code"> & WithParameter<"caseSensitivity">,
     refEsccharTip: WithParameter<"character"> & WithParameter<"code">,
-    errorNotsupported: WithParameter<"label">,
+    errorNotsupported: WithParameter<"label"> & WithParameter<"engine">,
     errorUnmatchedref: WithParameter<"name">,
     errorModebad: WithParameter<"errmode">,
     errorJsfuture: WithParameter<"label">,

@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import {defaultBuffers, engines, readEngine} from "./engines/catalog";
 import {EditorHistory} from "./helpers/EditorHistory";
 
 import {EventDispatcher} from "./events/EventDispatcher";
@@ -60,6 +61,9 @@ export class RegExr extends EventDispatcher {
 
     public async init() {
         localizePage();
+        if (__AVAILABLE_ENGINES__.length < Object.keys(engines).length) {
+            $.query('[data-lang="homeIntro"] li').textContent = __AVAILABLE_ENGINES__.map((id) => engines[id][0]).join(", ");
+        }
         this.flavor = new Flavor();
         this.reference = new Reference(referenceContent, this.flavor);
         this._initUI();
@@ -71,12 +75,17 @@ export class RegExr extends EventDispatcher {
 
     public get state(): EditorState {
         return {
-            expression: this.expression.value, text: this.text.value, tests: structuredClone(this.text.tests),
+            engine: this.flavor.value, expression: this.expression.value, text: this.text.value, tests: structuredClone(this.text.tests),
             mode: this.text.mode, tool: this.tools.value.id, ...this.tools.buffers
         };
     }
 
     public set state(value: EditorState) {
+        const engine = readEngine(value.engine);
+        if (!__AVAILABLE_ENGINES__.includes(engine)) {
+            throw new Error("Engine unavailable in this build: " + engine);
+        }
+        this.flavor.value = engine;
         if (this.expression.value !== value.expression) {
             this.expression.value = value.expression;
         }
@@ -127,7 +136,20 @@ export class RegExr extends EventDispatcher {
         this.expression.on("change", () => this._change());
         this.text.on("change", () => this._change());
         this.text.on("modechange", () => this._modeChange());
-        this.flavor.on("change", () => this._change());
+        let previous = this.flavor.value;
+        this.flavor.on("change", () => {
+            const old = defaultBuffers(previous), next = defaultBuffers(this.flavor.value);
+            previous = this.flavor.value;
+            for (const id of ["replace", "list"] as const) {
+                if (this.tools.buffers[id] === old[id]) {
+                    this.tools.buffers[id] = next[id];
+                    if (this.tools.value.id === id) {
+                        this.tools.editor.setValue(next[id]);
+                    }
+                }
+            }
+            this._change();
+        });
         this.tools.on("change", () => this._change());
         this.expression.editor.on("change", () => this.history?.edited());
     }
@@ -137,7 +159,7 @@ export class RegExr extends EventDispatcher {
         this.dispatchEvent("change");
         const solver = this.flavor.solver, exp = this.expression;
         const mode = this.text.mode;
-        const o: SolveRequest = {pattern: exp.pattern, flags: exp.flags, ...(mode === "tests"
+        const o: SolveRequest = {engine: this.flavor.value, pattern: exp.pattern, flags: exp.flags, ...(mode === "tests"
             ? {mode, tests: this.text.tests}
             : {mode, text: this.text.value, tool: this.tools.value})};
         solver.solve(o, (result) => this._handleResult(result));
@@ -150,6 +172,7 @@ export class RegExr extends EventDispatcher {
 
     public _handleResult(result: SolveResult) {
         this.result = this._processResult(result);
+        this.expression.showError(result.error);
         this.dispatchEvent("result");
     }
 

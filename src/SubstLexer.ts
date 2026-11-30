@@ -47,12 +47,22 @@ export class SubstLexer {
         // TODO: should this be passed in from Tools?
         const capGroups = app.expression.lexer.captureGroups;
 
+        const id = this._profile.id;
+        const syntax = id === "lua" ? /^%([0-9%])/ : id === "python" ? /^\\g<([^>]+)>/ : id === "ruby" ? /^\\(?:k<([^>]+)>|([0-9&]))/ :
+            ["re2", "rust", "swift", "ere", "bre"].includes(id) ? /^\$(?:\{(\w+)\}|(\w+))/ : id !== "js" ? /^\$\{(\w+)\}/ : null;
         let prev: Token | null = null, token: Token, c;
         for (let i = 0, l = str.length; i < l; i += token.l) {
             c = str[i];
             token = {type: "", prev: prev, i: i, l: 1, subst: true};
 
-            if (c === "$" && i + 1 < l) {
+            const ref = syntax && (c === "$" || c === "%" || c === "\\") ? syntax.exec(str.slice(i)) : null;
+            if (ref) {
+                const key = ref[1] ?? ref[2];
+                token.l = ref[0].length;
+                token.clss = "subst";
+                token.type = key === "%" ? "subst_$esc" : key === "0" || key === "&" ? "subst_0match" : "subst_group";
+                token.group = /^\d+$/.test(key) ? capGroups[Number(key) - 1] : app.expression.lexer.namedGroups[key];
+            } else if (c === "$" && i + 1 < l) {
                 this.parseDollar(str, token, capGroups);
             } else if (c == "\\" && i + 1 < l) {
                 this.parseBackSlash(str, token, capGroups);

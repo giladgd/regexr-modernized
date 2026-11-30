@@ -1,4 +1,5 @@
 import {language, languages, preference, prefs, resolveLanguage} from "../lang/language";
+import {initMenuScroll} from "../controls/MenuScroll";
 import type {EditorHistory} from "../helpers/EditorHistory";
 import type {Language} from "../lang/languages";
 
@@ -7,23 +8,12 @@ export function initLanguageMenu(history: EditorHistory) {
     const picker = options.querySelector<HTMLElement>(".language-picker")!;
     const trigger = picker.querySelector<HTMLButtonElement>(".language-toggle")!;
     const submenu = picker.querySelector<HTMLElement>(".language-submenu")!;
-    const scrollArea = submenu.querySelector<HTMLElement>(".language-scroll")!;
+    const scrollArea = submenu.querySelector<HTMLElement>(".dropdown-scroll")!;
     const menu = picker.querySelector<HTMLElement>("#language-options")!;
-    const scrollDown = picker.querySelector<HTMLButtonElement>(".scroll-down")!;
+    const updateScrollButton = initMenuScroll(scrollArea, menu, "button");
     const shortcut = document.querySelector<HTMLButtonElement>(".english-shortcut")!;
     const visit = new AbortController();
     let closeTimer: number | undefined;
-
-    function updateScrollButton() {
-        if (submenu.hidden) {
-            return;
-        }
-        const atBottom = scrollArea.scrollHeight - scrollArea.scrollTop - scrollArea.clientHeight <= 1;
-        if (atBottom && document.activeElement === scrollDown) {
-            menu.querySelector<HTMLButtonElement>("button:last-child")!.focus({preventScroll: true});
-        }
-        scrollDown.hidden = atBottom;
-    }
 
     function open(show: boolean) {
         clearTimeout(closeTimer);
@@ -83,17 +73,6 @@ export function initLanguageMenu(history: EditorHistory) {
     for (const {option} of sorted) {
         addOption(option);
     }
-
-    const rows = Array.from(menu.querySelectorAll("button"));
-    scrollDown.addEventListener("click", () => {
-        const top = scrollArea.getBoundingClientRect().top;
-        const first = rows.findIndex((row) => row.getBoundingClientRect().bottom > top);
-        const current = rows[first], next = rows[first + 4];
-        const distance = current && next ? next.getBoundingClientRect().top - current.getBoundingClientRect().top : scrollArea.scrollHeight;
-        scrollArea.scrollBy({top: distance});
-    });
-    scrollArea.addEventListener("scroll", updateScrollButton);
-    new ResizeObserver(updateScrollButton).observe(scrollArea);
 
     trigger.addEventListener("click", (event) => open(submenu.hidden || event.pointerType === "mouse"));
     picker.addEventListener("pointerenter", (event) => {

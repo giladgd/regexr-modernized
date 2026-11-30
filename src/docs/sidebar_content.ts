@@ -113,6 +113,7 @@ home.kids = [
             {
                 label: lang.helpQueryStringSupportLabel,
                 desc: format(lang.helpQueryStringSupportDesc, {example: queryExample.outerHTML})
+                    .replace("<ul>", "<ul><li><code>engine</code> — " + lang.engine + " (<code>engine=pcre2</code>)</li>")
             }
         ]
     }

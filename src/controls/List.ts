@@ -61,15 +61,17 @@ export class List<T extends Item = Item> extends EventDispatcher {
 
     public set selected(ids: string[] | string | undefined) {
         $.removeClass($.queryAll(".selected", this.el), "selected");
-        if (!ids) {
-            return;
-        }
         if (!(ids instanceof Array)) {
-            ids = [ids];
+            ids = ids ? [ids] : [];
         }
         ids.forEach((id) => $.addClass($.query("[data-id='" + CSS.escape(id ?? "") + "']", this.el), "selected"));
+        if (this.el.role === "listbox") {
+            for (const option of this.el.children) {
+                option.ariaSelected = String(option.classList.contains("selected"));
+            }
+        }
 
-        if (!this.multi) {
+        if (!this.multi && ids.length) {
             this.scrollTo(ids[0]);
         }
     }
@@ -128,8 +130,12 @@ export class List<T extends Item = Item> extends EventDispatcher {
         item.dataset.id = id;
         Object.assign(item, {item: o});
         if (!item.querySelector("input, button, textarea")) {
-            item.tabIndex = 0;
-            item.setAttribute("role", "button");
+            const option = this.el.role === "listbox";
+            item.tabIndex = option ? -1 : 0;
+            item.role = option ? "option" : "button";
+            if (option) {
+                item.ariaSelected = String(!!sel);
+            }
             item.addEventListener("keydown", (event) => {
                 if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();

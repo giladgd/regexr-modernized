@@ -1,4 +1,7 @@
+import {defaultBuffers, readEngine} from "../engines/catalog";
+import {defaultPattern} from "../engines/reference";
 import {UID} from "../utils/UID";
+import {Utils} from "../utils/Utils";
 import type {EditorState} from "./HistoryEntry";
 import type {TestCase} from "../types";
 
@@ -8,6 +11,10 @@ const testParams = {all: "testMatchFull", any: "test", none: "textMatchNon", sta
 
 export function shareQuery(snapshot: Snapshot, defaults: EditorState) {
     const params = new URLSearchParams({expression: snapshot.expression});
+    const buffers = defaultBuffers(readEngine(snapshot.engine));
+    if (snapshot.engine && snapshot.engine !== "js") {
+        params.set("engine", snapshot.engine);
+    }
     if (snapshot.name) {
         params.set("name", snapshot.name);
     }
@@ -21,7 +28,7 @@ export function shareQuery(snapshot: Snapshot, defaults: EditorState) {
         }
     }
     for (const tool of ["list", "replace"] as const) {
-        if (snapshot[tool] !== defaults[tool]) {
+        if (snapshot[tool] !== buffers[tool]) {
             params.set(tool, snapshot[tool]);
         }
     }
@@ -34,7 +41,16 @@ export function shareQuery(snapshot: Snapshot, defaults: EditorState) {
 }
 
 export function readQuery(params: URLSearchParams, base: EditorState): Snapshot {
-    const state = {...base, name: params.get("name") ?? ""};
+    const engine = readEngine(params.get("engine") ?? base.engine);
+    const state = {...base, engine, name: params.get("name") ?? ""};
+    const previousEngine = base.engine ?? "js";
+    if (engine !== previousEngine) {
+        Object.assign(state, defaultBuffers(engine));
+        const {source, flags} = Utils.decomposeRegEx(base.expression);
+        if (source === defaultPattern(previousEngine)) {
+            state.expression = "/" + defaultPattern(engine) + "/" + flags;
+        }
+    }
     const tool = params.get("tool");
     if (tool === "replace" || tool === "list" || tool === "explain" || tool === "details") {
         state.tool = tool;
@@ -93,5 +109,5 @@ export function readFragment(fragment: string): Snapshot {
         throw new Error("Duplicate test ID");
     }
     const {expression, text, mode, tool, replace, list, name = ""} = data;
-    return {expression, text, mode, tool, replace, list, name, tests};
+    return {engine: readEngine(data.engine), expression, text, mode, tool, replace, list, name, tests};
 }

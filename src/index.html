@@ -108,7 +108,7 @@
                         <div class="action-menu language-picker">
                             <button class="language-toggle" aria-expanded="false" aria-controls="language-options"><svg class="icon" aria-hidden="true"><use href="#language"></use></svg><span data-lang="language"></span><svg class="icon" aria-hidden="true"><use href="#arrowright"></use></svg></button>
                             <div class="language-submenu" hidden>
-                                <div class="language-scroll">
+                                <div class="dropdown-scroll">
                                     <button type="button" class="icon-button scroll-down" data-lang-aria-label="showMoreLanguages" aria-controls="language-options" hidden><svg class="icon" aria-hidden="true"><use href="#chevron"></use></svg></button>
                                     <div id="language-options" class="action-menu"></div>
                                 </div>
@@ -150,6 +150,9 @@
                         <header>
                             <h1 data-lang="expression"></h1>
                             <div class="controlbar">
+                                <button type="button" class="button engine" aria-haspopup="listbox" aria-expanded="false" aria-controls="engine-options">
+                                    <span class="engine-label"></span><svg class="icon" aria-hidden="true"><use href="#chevron"></use></svg>
+                                </button>
                                 <button class="button flags">
                                     <svg class="icon" aria-hidden="true"><use xlink:href="#flags"></use></svg>
                                     <span class="label" data-lang="flags"></span>
@@ -222,12 +225,25 @@ Explore results with the Tools below. Replace & List output custom results. Deta
             <div class="content"></div>
         </div>
 
+        <div id="tooltip-engines">
+            <header><h1 id="engine-heading" data-lang="engine"></h1></header>
+            <hr>
+            <div class="dropdown-scroll">
+                <button type="button" class="icon-button scroll-down" data-lang-aria-label="showMoreEngines" aria-controls="engine-options" hidden><svg class="icon" aria-hidden="true"><use href="#chevron"></use></svg></button>
+                <ul class="list" id="engine-options" role="listbox" aria-labelledby="engine-heading"></ul>
+            </div>
+        </div>
+
         <div id="tooltip-flags">
             <header>
                 <h1 data-lang="expressionFlags"></h1>
                 <button class="icon-button help" data-lang-aria-label="flagsReference"><svg class="icon" aria-hidden="true"><use href="#help"></use></svg></button>
             </header>
             <hr>
+            <div class="match-scope" hidden>
+                <button type="button" class="show-all-matches" aria-pressed="false"><svg class="inline check icon" aria-hidden="true"><use href="#check"></use></svg> <span data-lang="showAllMatches"></span></button>
+                <hr>
+            </div>
             <ul class="list"></ul>
         </div>
 
@@ -245,6 +261,11 @@ Explore results with the Tools below. Replace & List output custom results. Deta
                 <tr><td>[^abc]</td><td data-lang="cheatNegatedSet"></td></tr>
                 <tr><td>[a-g]</td><td data-lang="cheatRange"></td></tr>
 
+                <tr data-tokens="posixcharclass"><td>[[:alpha:]]</td><td data-lang="refPosixcharclassLabel"></td></tr>
+                <tr data-tokens="unicodegrapheme"><td>\X</td><td data-lang="refUnicodegraphemeLabel"></td></tr>
+                <tr data-tokens="luaBalanced"><td>%b()</td><td data-lang="luaBalanced"></td></tr>
+                <tr data-tokens="luaFrontier"><td>%f[%a]</td><td data-lang="luaFrontier"></td></tr>
+
                 <tr><th colspan="2" data-id="anchors" data-lang="cheatAnchors"></th></tr>
                 <tr><td>^abc$</td><td data-lang="cheatStartEnd"></td></tr>
                 <tr><td>\b  \B</td><td data-lang="cheatBoundary"></td></tr>
@@ -259,6 +280,10 @@ Explore results with the Tools below. Replace & List output custom results. Deta
                 <tr><td>(?:abc)</td><td data-lang="cheatNonCapturing"></td></tr>
                 <tr><td>(?=abc)</td><td data-lang="cheatLookahead"></td></tr>
                 <tr><td>(?!abc)</td><td data-lang="cheatNegativeLookahead"></td></tr>
+
+                <tr data-tokens="namedgroup"><td>(?&lt;name&gt;abc)</td><td data-lang="refNamedgroupLabel"></td></tr>
+                <tr data-tokens="atomic"><td>(?&gt;abc)</td><td data-lang="refAtomicLabel"></td></tr>
+                <tr data-tokens="branchreset"><td>(?|(a)|(b))</td><td data-lang="refBranchresetLabel"></td></tr>
 
                 <tr><th colspan="2" data-id="quants" data-lang="cheatQuants"></th></tr>
                 <tr><td>a*  a+  a?</td><td data-lang="cheatQuantifiers"></td></tr>

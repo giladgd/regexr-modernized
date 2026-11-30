@@ -53,7 +53,7 @@ export class Explain {
     // private methods:
     public _update() {
         let el = $.empty(this.el), token = app.expression.token;
-        const expr = app.expression.value;
+        const expr = app.expression.editor.getValue();
         this._divs = [];
         if (!token || token.next?.type === "close") {
             el.innerHTML = lang.explainEmpty;

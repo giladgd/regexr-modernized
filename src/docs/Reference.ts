@@ -16,6 +16,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
+import {referenceToken, sample} from "../engines/reference";
 import {format, lang} from "../lang/language";
 import {Utils} from "../utils/Utils";
 import type {MenuNode, ReferenceContent, Token, RegexError, Match} from "../types";
@@ -27,6 +28,7 @@ export class Reference {
     public _idMap: Record<string, MenuNode>;
     public _content: ReferenceContent;
     public _misc: MenuNode;
+    private original = new Map<MenuNode, {token?: string, example?: string[]}>();
 
     public constructor(content: ReferenceContent, flavor: Flavor) {
         this._flavor = flavor;
@@ -48,6 +50,9 @@ export class Reference {
         function srch(kids: MenuNode[], results: MenuNode[]) {
             for (let i = 0, l = kids.length; i < l; i++) {
                 const kid = kids[i];
+                if (kid.hide) {
+                    continue;
+                }
                 let points = 0;
                 if (kid.kids) {
                     srch(kid.kids, results);
@@ -147,7 +152,9 @@ export class Reference {
     public fillTags(str: string, data: Token | MenuNode, functs: Reference, maxLength = 20, htmlSafe = true): string {
         return str.replace(/{{(\w+)}}/g, (_, key: string) => {
             let val = "";
-            if (key === "ctrlKey") {
+            if (key === "engine") {
+                val = this._flavor.profile.label;
+            } else if (key === "ctrlKey") {
                 val = functs.getCtrlKey();
             } else if (key === "escapeCharacters") {
                 val = functs.getEscChars();
@@ -223,6 +230,9 @@ export class Reference {
         const pDocs = this._flavor.getDocs(node.id || ""), pRef = (pDocs && pDocs[prop]);
         if (pRef != null && pRef[0] !== "+") {
             return pRef;
+        }
+        if (this._flavor.value !== "js" && prop === "ext" && ["namedgroup", "namedref", "numref", "subst_group"].includes(node.id || "")) {
+            return "";
         }
         const ref = (node && node[prop]) || "";
         return pRef != null ? ref + pRef.substr(1) : ref;
@@ -322,6 +332,15 @@ export class Reference {
 
     // private methods:
     public _flavorChange() {
+        const engine = this._flavor.value;
+        for (const node of Object.values(this._idMap)) {
+            if (!this.original.has(node)) {
+                this.original.set(node, {token: node.token, example: node.example});
+            }
+            const original = this.original.get(node)!;
+            node.token = referenceToken(engine, node.id ?? "", original.token);
+            node.example = original.example && [sample(engine, original.example[0]), ...original.example.slice(1)];
+        }
         this._updateHide(this.content);
     }
 

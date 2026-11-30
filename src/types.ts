@@ -1,3 +1,5 @@
+import type {EngineId} from "./engines/catalog";
+
 export type Mode = "text" | "tests";
 export type ToolId = "replace" | "list" | "explain" | "details";
 export type Tool = {id: ToolId, input: string | null};
@@ -16,13 +18,13 @@ export type Pattern = {
 };
 export type SavedPattern = Pattern & {id: string};
 
-export type RegexError = {id: string, warning?: boolean, name?: string, message?: string};
+export type RegexError = {id: string, warning?: boolean, name?: string, message?: string, offset?: number};
 export type Group = {s?: string};
 export type Match = {
     i: number, l: number, num?: number, id?: string, groups?: Group[],
     startPos?: import("codemirror").Position, endPos?: import("codemirror").Position
 };
-export type SolveRequest = {pattern: string, flags: string} & (
+export type SolveRequest = {engine: EngineId, pattern: string, flags: string} & (
     {mode: "text", text: string, tool: Tool} | {mode: "tests", tests: TestCase[]}
 );
 export type SolveResult = {

@@ -1,8 +1,10 @@
+import {fileURLToPath} from "node:url";
 import {readFile} from "node:fs/promises";
 import mixins from "@csstools/postcss-mixins";
 import {defineConfig} from "vite";
 import pkg from "./package.json" with {type: "json"};
 import {renderLinks, repositoryUrl} from "./src/links.ts";
+import {engineBuilds} from "./engines/vite.ts";
 import {enLang} from "./src/lang/en.ts";
 
 function english(key: string) {
@@ -15,7 +17,8 @@ function english(key: string) {
 export default defineConfig({
     root: "src",
     publicDir: "../public",
-    plugins: [{
+    optimizeDeps: {include: ["@ruby/wasm-wasi/dist/browser", "@bjorn3/browser_wasi_shim"]},
+    plugins: [engineBuilds(), {
         name: "english-html",
         transformIndexHtml: {
             order: "pre",
@@ -47,7 +50,7 @@ export default defineConfig({
             .slice(0, 10))
     },
     build: {
-        rolldownOptions: {input: ["src/index.html", "src/404.html"]},
+        rolldownOptions: {input: ["src/index.html", "src/404.html"].map((file) => fileURLToPath(new URL(file, import.meta.url)))},
         outDir: "../dist",
         emptyOutDir: true,
         license: {fileName: "assets/third-party-licenses.md"}

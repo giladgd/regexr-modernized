@@ -147,7 +147,7 @@ export class HistoryList {
             const code = row.querySelector("code")!;
             code.hidden = !!entry.name;
             if (!entry.name && code.textContent !== entry.expression) {
-                highlightRegex(code, entry.expression);
+                highlightRegex(code, entry.expression, entry.engine);
             }
             if (row.contains(document.activeElement)) {
                 const after = row.nextElementSibling;
